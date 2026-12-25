@@ -1,0 +1,67 @@
+[
+  {
+    "name": "Google News: Apache Kafka",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Apache%20Kafka",
+    "technology": "Kafka"
+  },
+  {
+    "name": "Google News: Kafka KIP or release notes",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Kafka%20KIP%20OR%20release%20notes",
+    "technology": "Kafka"
+  },
+  {
+    "name": "Google News: Apache Flink",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Apache%20Flink",
+    "technology": "Flink"
+  },
+  {
+    "name": "Google News: Apache Flink release or Flink Forward",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Apache%20Flink%20release%20OR%20Flink%20Forward",
+    "technology": "Flink"
+  },
+  {
+    "name": "Google News: Redpanda Kafka",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Redpanda%20Kafka",
+    "technology": "Redpanda"
+  },
+  {
+    "name": "Google News: RisingWave database",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=RisingWave%20database",
+    "technology": "RisingWave"
+  },
+  {
+    "name": "Google News: Apache Iceberg",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Apache%20Iceberg",
+    "technology": "Iceberg"
+  },
+  {
+    "name": "Google News: Apache Iceberg release or spec",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Apache%20Iceberg%20release%20OR%20spec",
+    "technology": "Iceberg"
+  },
+  {
+    "name": "Google News: Bytewax",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Bytewax",
+    "technology": "Bytewax"
+  },
+  {
+    "name": "Google News: streaming SQL engine",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=streaming%20SQL%20engine",
+    "technology": "General"
+  },
+  {
+    "name": "Google News: streaming ingestion Apache Iceberg",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=streaming%20ingestion%20Apache%20Iceberg",
+    "technology": "General"
+  },
+  {
+    "name": "Google News: Kafka Redpanda benchmark",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Kafka%20Redpanda%20benchmark",
+    "technology": "General"
+  },
+  {
+    "name": "Google News: new stream processing framework Python OR Rust",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=new%20stream%20processing%20framework%20Python%20OR%20Rust",
+    "technology": "General"
+  }
+]
