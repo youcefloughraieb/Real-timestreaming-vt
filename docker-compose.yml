@@ -1,0 +1,19 @@
+x-base: &base
+  build: .
+  env_file: .env
+  restart: unless-stopped
+  volumes:
+    - ./data:/app/data
+    - ./reports:/app/reports
+
+services:
+  web:
+    <<: *base
+    ports:
+      - "127.0.0.1:8501:8501"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8501/_stcore/health')"]
+      interval: 30s
+  collector:
+    <<: *base
+    command: ["python", "worker.py"]

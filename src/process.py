@@ -17,8 +17,10 @@ TECH_PATTERNS = {
     "Flink": r"\b(?:py)?flink\b",
     "Redpanda": r"\bredpanda\b",
     "RisingWave": r"\brisingwave\b",
+    "Iceberg": r"\biceberg\b",
+    "Bytewax": r"\bbytewax\b",
 }
-COLUMNS = ["title", "link", "summary", "published", "source"]
+COLUMNS = ["title", "link", "summary", "published", "source", "publisher", "technology"]
 
 
 # ---------- cleaning ----------
@@ -89,7 +91,7 @@ def process_articles(articles) -> pd.DataFrame:
     df = pd.DataFrame(list(articles or [])).reindex(columns=COLUMNS)
     for column in ("title", "summary", "source"):
         df[column] = df[column].map(clean_text).astype(object)
-    df["link"] = df["link"].fillna("").astype(str).str.strip()
+    df["link"] = df["link"].astype(object).fillna("").astype(str).str.strip()
     df = df[(df["title"] != "") | (df["link"] != "")].copy()
 
     df["published"] = pd.to_datetime(df["published"].map(parse_date), utc=True)
@@ -99,7 +101,8 @@ def process_articles(articles) -> pd.DataFrame:
 
     df["technologies"] = pd.Series(
         [find_technologies(t, s) for t, s in zip(df["title"], df["summary"])], index=df.index, dtype=object)
-    df["technology"] = df["technologies"].str[0].fillna("Other").astype(object)
+    df["technology"] = (df["technologies"].str[0].astype(object)
+                        .fillna(df["technology"].astype(object)).fillna("Other").astype(object))
     return df
 
 
@@ -118,7 +121,7 @@ def filter_articles(df: pd.DataFrame, technology=None, source=None, start=None, 
     Any argument left as None is ignored.
     """
     if technology:
-        df = df[df["technologies"].map(lambda found: technology in found).astype(bool)]
+        df = df[df.apply(lambda row: technology in row["technologies"] or row["technology"] == technology, axis=1).astype(bool)]
     if source:
         df = df[df["source"] == source]
     if start:

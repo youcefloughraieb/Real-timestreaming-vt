@@ -1,0 +1,7 @@
+streamlit==1.69.0
+pandas
+plotly
+feedparser
+requests
+beautifulsoup4
+pytest

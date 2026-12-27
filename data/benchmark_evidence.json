@@ -1,0 +1,69 @@
+[
+  {
+    "id": "redpanda-kraft-2023",
+    "title": "Redpanda and Kafka with KRaft",
+    "publisher": "Redpanda",
+    "date": "2023",
+    "url": "https://www.redpanda.com/blog/kafka-kraft-vs-redpanda-performance-2023",
+    "type": "Vendor benchmark",
+    "method": "OpenMessaging Benchmark; AWS i3en.6xlarge, 1 GB/s write workload. The published KRaft Kafka row used no SASL.",
+    "limitations": "Vendor-run, historical versions and unequal node counts and authentication settings. The cost column is a modeled instance subtotal using the published historical hourly rate for every node, including controllers. It excludes clients, storage, network and labor. Recovery time was not reported.",
+    "rows": [
+      {
+        "configuration": "Redpanda 23.1",
+        "brokers": 3,
+        "controllers": 0,
+        "target_write_gb_s": 1.0,
+        "p999_ms": 24.376,
+        "instance_usd_hour": 2.712,
+        "recovery_s": null
+      },
+      {
+        "configuration": "Kafka 3.4.0 KRaft · no SASL",
+        "brokers": 6,
+        "controllers": 3,
+        "target_write_gb_s": 1.0,
+        "p999_ms": 97.951,
+        "instance_usd_hour": 2.712,
+        "recovery_s": null
+      }
+    ]
+  },
+  {
+    "id": "risingwave-flink-2023",
+    "title": "RisingWave and Flink SQL · Nexmark",
+    "publisher": "RisingWave",
+    "date": "2023-07-10",
+    "url": "https://risingwave.com/blog/the-preview-of-stream-processing-performance-report-apache-flink-and-risingwave-comparison/",
+    "type": "Vendor benchmark",
+    "method": "Flink 1.16 and RisingWave 0.19, AWS c5.2xlarge, Kafka input, two billion generated data points. The authors focused on query throughput and runtime.",
+    "limitations": "The publisher reports an advantage for RisingWave in 22 of 27 listed queries. Some queries were omitted and semantics and storage settings differed. No normalized cost or recovery time is available in this record.",
+    "rows": []
+  },
+  {
+    "id": "flink-checkpoint-2022",
+    "title": "Flink checkpoint recovery · ValueState",
+    "publisher": "Apache Flink",
+    "date": "2022-05-30",
+    "url": "https://flink.apache.org/2022/05/30/improving-speed-and-stability-of-checkpointing-with-generic-log-based-incremental-checkpoints/",
+    "type": "Project benchmark",
+    "method": "Flink 1.15 experiment, ValueState workload, parallelism 50, AWS m5.xlarge, S3, 50,000 input events/s, 21 hours. Local recovery disabled.",
+    "limitations": "The source reports recovery ranges, not a single value. Input rate is offered load, not measured maximum throughput. Results depend on checkpoint contents and configuration. Infrastructure cost was not reported.",
+    "rows": [
+      {
+        "configuration": "Changelog disabled",
+        "input_events_s": 50000,
+        "recovery_min_s": 20,
+        "recovery_max_s": 21,
+        "checkpoint_p999_s": 10
+      },
+      {
+        "configuration": "Changelog enabled",
+        "input_events_s": 50000,
+        "recovery_min_s": 35,
+        "recovery_max_s": 65,
+        "checkpoint_p999_s": 1
+      }
+    ]
+  }
+]

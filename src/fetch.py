@@ -15,11 +15,12 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 from concurrent.futures import ThreadPoolExecutor, as_completed
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from email.utils import parsedate_to_datetime
 from pathlib import Path
-from urllib.parse import quote_plus
+from urllib.parse import quote_plus, urljoin
 
 import feedparser
 import requests
@@ -33,6 +34,14 @@ ALLOWED_TECHS = set(TECHS) | {"General"}
 USER_AGENT = "StreamWatch/1.0 (RSS collector; educational project)"
 TIMEOUT = 8
 MAX_PER_FEED = 40
+
+HISTORY_FILE = ROOT / "data" / "history.json"
+HISTORY_DAYS = 180
+HISTORY_MAX = 1500
+
+# Pages sans flux RSS exploitable, lues par web scraping (BeautifulSoup).
+SCRAPE_PAGES = [{"name": "Apache Kafka blog (web scraping)", "technology": "Kafka",
+                 "url": "https://kafka.apache.org/blog/releases/"}]
 
 
 def default_feeds() -> list[dict]:
@@ -57,6 +66,11 @@ def default_feeds() -> list[dict]:
                    + quote_plus(query),
             "technology": tech,
         })
+    for name, repo in [("Arroyo", "ArroyoSystems/arroyo"), ("Pathway", "pathwaycom/pathway"),
+                       ("Fluvio", "fluvio-community/fluvio"), ("Bytewax", "bytewax/bytewax")]:
+        feeds.append({"name": f"GitHub releases: {name}",
+                      "url": f"https://github.com/{repo}/releases.atom",
+                      "technology": "Bytewax" if name == "Bytewax" else "General"})
     return feeds
 
 
@@ -139,6 +153,62 @@ def _clean_title_summary(entry, url: str) -> tuple[str, str, str]:
     return title, summary, publisher
 
 
+def scrape_page(page: dict) -> list[dict]:
+    """Extrait les billets d'une page : liens du type /blog/AAAA/MM/JJ/titre/."""
+    try:
+        from bs4 import BeautifulSoup
+
+        response = requests.get(page["url"], timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
+        response.raise_for_status()
+        articles = {}
+        for link in BeautifulSoup(response.content, "html.parser").find_all("a", href=True):
+            url = urljoin(page["url"], link["href"])
+            found = re.search(r"/blog/(\d{4})/(\d{2})/(\d{2})/", url)
+            title = link.get_text(" ", strip=True)
+            if not found or len(title) < 8 or title.lower().startswith("read more"):
+                continue
+            articles[url] = {
+                "title": title, "summary": "", "link": url, "source": page["name"],
+                "publisher": "", "technology": page["technology"],
+                "published": datetime(*map(int, found.groups()), tzinfo=timezone.utc),
+            }
+        return list(articles.values())[:MAX_PER_FEED]
+    except Exception as exc:
+        logging.warning("Page ignorée [%s] : %s", page["name"], exc)
+        return []
+
+
+def _key(article) -> str:
+    return (article.get("link") or article.get("title") or "").strip().casefold()
+
+
+def load_history() -> list[dict]:
+    try:
+        items = json.loads(HISTORY_FILE.read_text(encoding="utf-8"))
+        for item in items:
+            if item.get("published"):
+                item["published"] = datetime.fromisoformat(item["published"])
+        return items
+    except (OSError, ValueError, TypeError, AttributeError):
+        return []
+
+
+def save_history(articles: list[dict]) -> None:
+    """Garde les articles des derniers mois pour que les tendances aient un passé."""
+    limit = datetime.now(timezone.utc) - timedelta(days=HISTORY_DAYS)
+    kept = [a for a in articles if not a.get("published") or a["published"] >= limit]
+    kept.sort(key=lambda a: a.get("published") or limit, reverse=True)
+    rows = [{**a, "published": a["published"].isoformat() if a.get("published") else None}
+            for a in kept[:HISTORY_MAX]]
+    try:
+        HISTORY_FILE.parent.mkdir(exist_ok=True)
+        temp = HISTORY_FILE.with_suffix(".tmp")
+        temp.write_text(json.dumps(rows, ensure_ascii=False), encoding="utf-8")
+        temp.replace(HISTORY_FILE)
+    except OSError as exc:
+        logging.warning("Historique non enregistré : %s", exc)
+
+
 def fetch_feed(feed: dict) -> list[dict]:
     """Collecte un flux. En cas d'erreur, retourne une liste vide."""
     name = feed["name"]
@@ -164,13 +234,21 @@ def fetch_feed(feed: dict) -> list[dict]:
             parsed.entries,
             key=lambda e: tuple(e.get("published_parsed") or e.get("updated_parsed") or ()),
             reverse=True,
-        )[:MAX_PER_FEED]
+        )
 
         articles = []
         for entry in entries:
             title, summary, publisher = _clean_title_summary(entry, url)
             if not title:
                 continue
+
+            published = _published(entry)
+            if published and published.year < 2000:  # pages de doc datées "an 1"
+                continue
+            if url.endswith("releases.atom"):
+                if re.search(r"rc\.?\d|alpha|beta|nightly", title, re.IGNORECASE):
+                    continue  # versions candidates : pas encore publiées
+                title = f"{technology} {title}".strip() if technology not in ("", "General") else title
 
             articles.append({
                 "title": title,
@@ -179,49 +257,56 @@ def fetch_feed(feed: dict) -> list[dict]:
                 "source": name,
                 "publisher": publisher,
                 "technology": technology,
-                "published": _published(entry),
+                "published": published,
             })
 
-        return articles
+        return articles[:MAX_PER_FEED]
 
     except Exception as exc:
         logging.warning("Flux ignoré [%s] %s : %s", name, url, exc)
         return []
 
 
-def fetch_articles() -> list[dict]:
-    """Collecte tous les flux en parallèle et retourne les articles uniques."""
+def collect_articles():
+    """Return articles and a collection status, including when only history is available."""
     if os.environ.get("STREAMWATCH_OFFLINE"):
-        # Volontairement une exception : app.py utilise alors son fallback
-        # et affiche les articles d'exemple + le bandeau "sample articles".
         raise RuntimeError("STREAMWATCH_OFFLINE=1 : collecte RSS désactivée")
-
     feeds = load_feeds()
-    if not feeds:
-        raise RuntimeError("Aucun flux RSS configuré")
-
-    items: list[dict] = []
-    workers = max(1, min(8, len(feeds)))
-
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        futures = [pool.submit(fetch_feed, feed) for feed in feeds]
+    jobs = [(fetch_feed, feed) for feed in feeds] + [(scrape_page, page) for page in SCRAPE_PAGES]
+    items, received, empty = [], 0, []
+    with ThreadPoolExecutor(max_workers=max(1, min(8, len(jobs)))) as pool:
+        futures = {pool.submit(fn, item): item["name"] for fn, item in jobs}
         for future in as_completed(futures):
             try:
-                items.extend(future.result())
+                result = future.result()
             except Exception as exc:
                 logging.warning("Erreur de collecte inattendue : %s", exc)
+                result = []
+            if result:
+                received += 1
+                items.extend(result)
+            else:
+                empty.append(futures[future])
 
-    # Déduplication simple par lien, sinon par titre.
-    seen = set()
-    unique = []
-    for article in items:
-        key = (article.get("link") or article.get("title") or "").strip().casefold()
+    status = {"sources_with_items": received, "sources_checked": len(jobs),
+              "empty_sources": sorted(empty), "history_only": not bool(items),
+              "fetched_at": datetime.now(timezone.utc).isoformat() if items else None}
+    seen, unique = set(), []
+    for article in items + load_history():
+        key = _key(article)
         if key and key in seen:
             continue
-        seen.add(key)
+        if key:
+            seen.add(key)
         unique.append(article)
+    if items:
+        save_history(unique)
+    return unique, status
 
-    if not unique:
+
+def fetch_articles() -> list[dict]:
+    """Compatibility entry point for scheduled reports and scripts."""
+    articles, _ = collect_articles()
+    if not articles:
         raise RuntimeError("Aucun article RSS collecté")
-
-    return unique
+    return articles

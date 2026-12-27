@@ -1,98 +1,85 @@
 # StreamWatch
 
-StreamWatch is a Streamlit dashboard for following news about data streaming technologies: Kafka, Flink, Redpanda, RisingWave, Iceberg and Bytewax.
+A technology watch dashboard for **Project 9 · Real-Time Stream Processing & Decoupled Storage**.
 
-> **Status: work in progress.** The interface is in place. Some team modules may still be missing, and the app uses built-in fallbacks in their place.
+StreamWatch collects RSS/Atom articles and releases, classifies them by technology and topic, and presents trends, keyword alerts and downloadable reports. It covers Kafka, Flink, Redpanda, RisingWave, Apache Iceberg and Bytewax, with watch themes for streaming SQL, lakehouse ingestion, benchmarks, emerging engines and storage decoupling.
 
-## Features
+## Run locally
 
-- **Dashboard:** article counts, charts by technology, date and source, weekly trends and the latest articles.
-- **Articles:** the full list, 20 per page, with an option to show only your followed keywords.
-- **Comparisons:** a side-by-side table of the six technologies.
-- **Filters:** text search, date range, technology, topic and source.
-- **Followed keywords:** matching articles are highlighted, and your keywords are saved.
-- **Alerts:** recent announcements about new Python or Rust stream engines are flagged.
-- **Weekly report:** downloadable as an HTML file.
-- **Feedback form:** responses are saved locally.
-
-## Requirements
-
-- Python 3.9 or later
-- Streamlit 1.45 or later
-
-## Installation
+Use Python 3.10 or later. From this folder, run
 
 ```bash
-pip install "streamlit>=1.45" pandas plotly feedparser requests
+python -m pip install -r requirements.txt
+python -m streamlit run app.py
 ```
 
-## Run
+Open the address printed by Streamlit. Internet access is needed for live feeds. Use the **Offline preview** toggle in the sidebar for illustrative examples without network access. These examples are not live news.
 
-```bash
-streamlit run app.py
-```
+## Explore
 
-The app usually opens at `http://localhost:8501`. Start it with `streamlit run`, not `python app.py`.
+- **Overview** shows filtered article counts, publication activity, technology coverage, trends and a weekly HTML report.
+- **Articles** supports search, filters, sorting, keyword matching and CSV export.
+- **Architecture** explains ingestion, processing, storage and querying with original local illustrations.
+- **Benchmarks** includes a source-linked evidence library for Redpanda/Kafka, RisingWave/Flink and Flink checkpoint recovery. Studies retain their workload, versions, limitations and missing metrics. The Redpanda instance cost is a modeled subtotal using historical rates and an explicit same-instance assumption. It excludes clients, network, storage and labor. Results from different studies are not directly comparable.
+- The benchmark calculator compares two configurations using your own throughput, hourly cost, latency and recovery measurements. Defaults are illustrative. Cost per million events equals hourly cost × 1,000,000 ÷ (events per second × 3,600). The calculator does not run infrastructure tests.
+- **Engine watch** tracks releases from the configured Bytewax, Arroyo, Pathway and Fluvio feeds and flags possible new Python/Rust streaming engines for review. Read status lasts for the current browser session. Sidebar filters also apply to this view.
+- **Comparisons** shows a static reference table. Check the relevant product documentation for current versions and deployment details.
+- **Alerts** lists recent articles matching followed keywords. Results update when feeds refresh.
+- **Sources** checks RSS/Atom availability. Edit `data/feeds.json` to maintain the feed list.
+
+## Scheduled reports
+
+Run `python automate.py` to collect articles and save an HTML report in `reports/`. Email is sent only when `STREAMWATCH_SMTP_HOST` and `STREAMWATCH_TO` are configured. Optional variables are `STREAMWATCH_SMTP_PORT` (default 587), `STREAMWATCH_SMTP_USER` and `STREAMWATCH_SMTP_PASSWORD`. Keep credentials in environment variables or repository secrets.
+
+Weekly reports include recent engine-watch signals. Scheduled runs skip email if no sources return articles, preventing a stale-history notification.
+
+The included GitHub Actions workflow runs daily at 08:00 Algiers time and supports manual runs. Configure repository secrets before enabling email delivery. A local scheduler can also run the same command.
 
 ## Project structure
 
-```
-your-project/
-├── app.py
-├── .streamlit/
-│   └── config.toml
-├── data/
-│   ├── feeds.json
-│   ├── followed.json
-│   └── feedback.csv
-└── src/
-    ├── fetch.py
-    ├── process.py
-    ├── health.py
-    ├── alerts.py
-    ├── stats.py
-    └── compare.py
-```
+| Path | Purpose |
+| --- | --- |
+| `app.py` | Dashboard and navigation |
+| `assets/` | Editable SVG artwork, PNG renderings, brand mark and dashboard styles |
+| `src/fetch.py`, `data/feeds.json` | Collection and feed configuration |
+| `src/process.py`, `src/analysis.py` | Cleaning, classification, summaries and reports |
+| `src/stats.py`, `src/benchmark.py` | Charts and benchmark calculations |
+| `src/evidence.py`, `data/benchmark_evidence.json` | Curated studies, source links and measurement ranges |
+| `src/engine_watch.py` | Release alerts and discovery candidates |
+| `src/keywords.py`, `src/alerts.py` | Keyword preferences and recent-item checks |
+| `src/compare.py`, `src/health.py` | Technology reference and feed checks |
+| `automate.py` | Scheduled report and optional email |
 
-Everything in `data/` is optional. `followed.json` and `feedback.csv` are created by the app.
-
-## Team modules
-
-| Module | Function | Role | Fallback in `app.py` |
-|---|---|---|---|
-| `src/fetch.py` | `fetch_articles()` | Collects articles | Reads RSS feeds, or shows sample articles |
-| `src/process.py` | `process_articles(list)` | Adds the `technology` field | Detects the technology from the text |
-| `src/health.py` | `check_feeds()` | Returns `ok`, `slow` or `failed` per source | Uses the RSS collection results |
-| `src/alerts.py` | `is_new(article)` | Marks new articles | Published in the last 24 hours |
-| `src/stats.py` | `plot_by_technology`, `plot_by_date`, `plot_by_source` | Builds the Plotly charts | Built-in bar charts |
-| `src/compare.py` | `get_comparison()` | Provides the comparison data | Built-in table |
-
-## Feeds
-
-Without `data/feeds.json`, the app searches Google News RSS. To use your own feeds, create the file like this:
-
-```json
-[
-  { "name": "Example feed", "url": "https://example.com/rss", "technology": "Kafka" }
-]
-```
-
-## Offline mode
-
-Set `STREAMWATCH_OFFLINE=1` to skip the built-in RSS collection and show sample articles.
+## Validation
 
 ```bash
-# Linux and macOS
-STREAMWATCH_OFFLINE=1 streamlit run app.py
+python -m pytest -q
+python tests/smoke.py
 ```
 
-```powershell
-# Windows PowerShell
-$env:STREAMWATCH_OFFLINE=1; streamlit run app.py
+The smoke test uses offline examples. Live feed availability depends on the network and publishers. Local history, followed keywords and feedback are stored under `data/` and are shared by users of the same instance. Cloud filesystems may be ephemeral.
+
+## Visual assets
+
+The logo and system diagrams are static, locally bundled artwork. SVG sources and matching PNG files are in `assets/`. If you edit an SVG, regenerate its PNG at twice the source size before running the app. The dashboard uses the PNG files for consistent rendering in Streamlit.
+
+## Evidence sources
+
+The evidence library is maintained in `data/benchmark_evidence.json`. Its source links point to the original studies. Vendor results are labeled and their limitations are shown in the app. Missing values are left blank. The Flink study reports recovery ranges with local recovery disabled, and its input rate is offered load.
+
+- [Redpanda and Kafka with KRaft](https://www.redpanda.com/blog/kafka-kraft-vs-redpanda-performance-2023)
+- [RisingWave and Flink Nexmark comparison](https://risingwave.com/blog/the-preview-of-stream-processing-performance-report-apache-flink-and-risingwave-comparison/)
+- [Apache Flink checkpoint benchmark](https://flink.apache.org/2022/05/30/improving-speed-and-stability-of-checkpointing-with-generic-log-based-incremental-checkpoints/)
+
+Live release feeds depend on publisher availability. Collection status reports how many sources returned articles. If none do, the dashboard labels saved history as stale. Refresh feeds to check again.
+
+## Run on a server
+
+Requires Docker with Compose.
+
+```bash
+cp .env.example .env
+docker compose up -d --build
 ```
 
-## Remaining work
-
-- [ ] Complete and connect the team modules
-- [ ] Test with live feeds
-- [ ] Add team member names and roles
+This starts the web app and the background collector. The app listens on `127.0.0.1:8501`. It has no login, so put a reverse proxy with HTTPS and authentication in front of it before exposing it. Stop with `docker compose down`; history stays in `data/`.

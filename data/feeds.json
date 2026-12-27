@@ -5,8 +5,8 @@
     "technology": "Kafka"
   },
   {
-    "name": "Google News: Kafka KIP or release notes",
-    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Kafka%20KIP%20OR%20release%20notes",
+    "name": "Google News: Apache Kafka releases",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=%22Apache%20Kafka%22%20release",
     "technology": "Kafka"
   },
   {
@@ -62,6 +62,86 @@
   {
     "name": "Google News: new stream processing framework Python OR Rust",
     "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=new%20stream%20processing%20framework%20Python%20OR%20Rust",
+    "technology": "General"
+  },
+  {
+    "name": "GitHub releases: Kafka",
+    "url": "https://github.com/apache/kafka/releases.atom",
+    "technology": "Kafka"
+  },
+  {
+    "name": "GitHub releases: Flink",
+    "url": "https://github.com/apache/flink/releases.atom",
+    "technology": "Flink"
+  },
+  {
+    "name": "GitHub releases: Redpanda",
+    "url": "https://github.com/redpanda-data/redpanda/releases.atom",
+    "technology": "Redpanda"
+  },
+  {
+    "name": "GitHub releases: RisingWave",
+    "url": "https://github.com/risingwavelabs/risingwave/releases.atom",
+    "technology": "RisingWave"
+  },
+  {
+    "name": "GitHub releases: Iceberg",
+    "url": "https://github.com/apache/iceberg/releases.atom",
+    "technology": "Iceberg"
+  },
+  {
+    "name": "GitHub releases: Bytewax",
+    "url": "https://github.com/bytewax/bytewax/releases.atom",
+    "technology": "Bytewax"
+  },
+  {
+    "name": "arXiv: research papers",
+    "url": "https://export.arxiv.org/api/query?search_query=%28cat:cs.DB+OR+cat:cs.DC%29+AND+%28all:%22stream+processing%22+OR+all:%22Apache+Kafka%22+OR+all:%22Apache+Flink%22+OR+all:%22Apache+Iceberg%22+OR+all:lakehouse%29&sortBy=submittedDate&sortOrder=descending&max_results=30",
+    "technology": "General"
+  },
+  {
+    "name": "Apache Flink blog",
+    "url": "https://flink.apache.org/index.xml",
+    "technology": "Flink"
+  },
+  {
+    "name": "Redpanda blog",
+    "url": "https://www.redpanda.com/blog/rss.xml",
+    "technology": "Redpanda"
+  },
+  {
+    "name": "Confluent blog",
+    "url": "https://www.confluent.io/rss.xml",
+    "technology": "General"
+  },
+  {
+    "name": "Google News: Delta Lake streaming ingestion",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Delta%20Lake%20streaming%20ingestion",
+    "technology": "General"
+  },
+  {
+    "name": "Google News: Apache Iceberg REST catalog",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Apache%20Iceberg%20REST%20catalog",
+    "technology": "General"
+  },
+  {
+    "name": "Google News: Kafka without ZooKeeper KRaft",
+    "url": "https://news.google.com/rss/search?hl=en-US&gl=US&ceid=US:en&q=Kafka%20without%20ZooKeeper%20KRaft",
+    "technology": "General"
+  },
+  {
+    "name": "GitHub releases: Arroyo",
+    "url": "https://github.com/ArroyoSystems/arroyo/releases.atom",
+    "technology": "General"
+  },
+  {
+    "name": "GitHub releases: Pathway",
+    "url": "https://github.com/pathwaycom/pathway/releases.atom",
+    "technology": "General"
+  },
+  {
+    "name": "GitHub releases: Fluvio",
+    "url": "https://github.com/fluvio-community/fluvio/releases.atom",
     "technology": "General"
   }
 ]
